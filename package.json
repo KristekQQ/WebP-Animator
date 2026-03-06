@@ -1,0 +1,19 @@
+{
+  "name": "untitled1",
+  "version": "1.0.0",
+  "description": "Web app for creating animated WebP files from image frames",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  },
+  "private": true
+}

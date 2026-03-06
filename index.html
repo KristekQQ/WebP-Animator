@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebP Animator</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <p class="eyebrow">WEBP TIMELINE STUDIO</p>
+          <h1>WebP Animator</h1>
+          <p class="brand-copy">Klíčové snímky jako klipy na časové ose, rychlá manipulace ve stage a export do animovaného WebP.</p>
+        </div>
+
+        <div class="transport-strip">
+          <div class="control-cluster">
+            <label class="field">
+              <span>FPS</span>
+              <input id="fpsInput" type="number" min="1" max="60" value="12" />
+            </label>
+            <label class="field">
+              <span>Start</span>
+              <input id="timelineStartInput" type="number" min="0" step="0.1" value="0" />
+            </label>
+            <label class="field">
+              <span>End</span>
+              <input id="timelineEndInput" type="number" min="0.1" step="0.1" value="10" />
+            </label>
+            <label class="field">
+              <span>Zoom</span>
+              <input id="zoomInput" type="number" min="8" max="220" step="1" value="48" />
+            </label>
+            <label class="field">
+              <span>Nový klip</span>
+              <input id="newClipDurationInput" type="number" min="0.2" max="600" step="0.1" value="2" />
+            </label>
+            <label class="field">
+              <span>Kvalita</span>
+              <input id="qualityInput" type="number" min="1" max="100" value="80" />
+            </label>
+            <label class="field">
+              <span>Canvas W</span>
+              <input id="stageWidthInput" type="number" min="1" max="8192" value="960" />
+            </label>
+            <label class="field">
+              <span>Canvas H</span>
+              <input id="stageHeightInput" type="number" min="1" max="8192" value="540" />
+            </label>
+            <label class="field checkbox-field">
+              <span>Auto canvas</span>
+              <input id="stageAutoInput" type="checkbox" checked />
+            </label>
+          </div>
+
+          <div class="transport-actions">
+            <button id="playBtn" class="ghost-btn">Play</button>
+            <button id="exportBtn" class="primary-btn">Export WebP</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="main-column">
+          <section class="panel timeline-panel">
+            <div class="timeline-head">
+              <div>
+                <p class="panel-kicker">TIMELINE</p>
+                <h2>Hlavní pracovní plocha</h2>
+              </div>
+              <div class="timeline-head-meta">
+                <p class="hint">Pusť obrázky z disku rovnou na timeline. Dvojklik do času otevře výběr souboru a `Ctrl+V` vloží obrázek z clipboardu.</p>
+                <button id="timelineImportBtn" class="ghost-btn" type="button">Vložit do playhead</button>
+              </div>
+            </div>
+
+            <div class="timeline-shell">
+              <div class="timeline-caption-row">
+                <span class="track-label">Track 01</span>
+                <span class="track-copy">Obrazový track</span>
+              </div>
+
+              <div id="timelineScroll" class="timeline-scroll">
+                <div id="timelineCanvas" class="timeline-canvas">
+                  <div id="timeRuler" class="time-ruler"></div>
+                  <div id="trackArea" class="track-area">
+                    <div class="timeline-drop-hint">Přetáhni soubory, dvojklikni pro import nebo vlož z clipboardu</div>
+                    <div id="rangeHighlight" class="range-highlight"></div>
+                    <div id="startHandle" class="range-handle start-handle">Start</div>
+                    <div id="endHandle" class="range-handle end-handle">End</div>
+                    <div id="clipLayer" class="clip-layer"></div>
+                    <div id="playhead" class="playhead"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <input id="timelineFileInput" type="file" accept="image/*" multiple hidden />
+          </section>
+
+          <section class="panel editor-panel">
+            <div class="editor-head">
+              <div>
+                <p class="panel-kicker">PREVIEW</p>
+                <h2>Malý náhled</h2>
+              </div>
+              <p class="hint">Náhled je schválně menší. Hlavní práce probíhá na timeline, tady jen rychle kontroluješ výsledek aktuálního času.</p>
+            </div>
+
+            <div class="stage-wrap">
+              <canvas id="stageCanvas" width="960" height="540"></canvas>
+            </div>
+
+            <p id="statusText" class="status-text">Nahraj obrázky a začni skládat timeline.</p>
+          </section>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel assets-panel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">MEDIA BIN</p>
+                <h2>Assets</h2>
+              </div>
+              <p class="hint">Upload je jen pomocný. Nejrychlejší workflow je pustit soubory rovnou na timeline.</p>
+            </div>
+
+            <div class="asset-toolbar">
+              <label id="dropzone" class="upload-chip">
+                <span>Nahrát obrázky</span>
+                <input id="fileInput" type="file" accept="image/*" multiple />
+              </label>
+              <span class="asset-toolbar-copy">Klik nebo drag z binu na osu.</span>
+            </div>
+
+            <div id="assetList" class="asset-list"></div>
+          </section>
+
+          <section class="panel inspector-panel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">INSPECTOR</p>
+                <h2>Vybraný klip</h2>
+              </div>
+              <button id="deleteClipBtn" class="ghost-btn">Smazat klip</button>
+            </div>
+
+            <div class="inspector-meta">
+              <div class="info-tile">
+                <span class="info-label">Aktuální čas</span>
+                <strong id="activeTimeLabel">0.00s</strong>
+              </div>
+              <div class="info-tile">
+                <span class="info-label">Klip</span>
+                <strong id="selectedClipLabel" class="selected-clip-label">Klip: žádný</strong>
+              </div>
+            </div>
+
+            <div id="transformControls" class="transform-grid">
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>X</span>
+                  <span id="xValue">0</span>
+                </span>
+                <input id="xInput" type="range" min="-960" max="1920" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Y</span>
+                  <span id="yValue">0</span>
+                </span>
+                <input id="yInput" type="range" min="-540" max="1080" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Scale</span>
+                  <span id="scaleValue">1</span>
+                </span>
+                <input id="scaleInput" type="range" min="0.05" max="3" step="0.01" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Rotace</span>
+                  <span id="rotationValue">0deg</span>
+                </span>
+                <input id="rotationInput" type="range" min="-180" max="180" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Opacity</span>
+                  <span id="opacityValue">1</span>
+                </span>
+                <input id="opacityInput" type="range" min="0" max="1" step="0.01" />
+              </label>
+            </div>
+
+            <button id="resetTransformBtn" class="ghost-btn wide-btn">Reset transform</button>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
