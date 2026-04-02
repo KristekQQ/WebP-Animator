@@ -213,11 +213,12 @@ button:disabled {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: 380px minmax(0, 1fr) 320px;
   gap: 18px;
   align-items: start;
 }
 
+.inspector-column,
 .main-column {
   display: grid;
   gap: 18px;
@@ -370,6 +371,31 @@ button:disabled {
 .selected-clip-label {
   font-size: 0.9rem;
   line-height: 1.35;
+}
+
+.clip-timing-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.timing-field {
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.timing-field span {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.timing-field input[type="number"] {
+  min-width: 0;
+  padding: 13px 14px;
+  font-size: 1.02rem;
 }
 
 .transform-grid {
@@ -701,11 +727,18 @@ input[type="range"] {
 
 @media (max-width: 1140px) {
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .sidebar {
-    grid-template-columns: 1fr 1fr;
+  .main-column,
+  .sidebar,
+  .inspector-column {
+    grid-column: 1 / -1;
+  }
+
+  .sidebar,
+  .inspector-column {
+    grid-template-columns: 1fr;
   }
 
   .asset-list {
@@ -751,7 +784,12 @@ input[type="range"] {
     max-width: none;
   }
 
-  .sidebar {
+  .sidebar,
+  .inspector-column {
+    grid-template-columns: 1fr;
+  }
+
+  .clip-timing-grid {
     grid-template-columns: 1fr;
   }
 

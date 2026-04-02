@@ -39,6 +39,9 @@ const activeTimeLabel = document.getElementById("activeTimeLabel");
 const selectedClipLabel = document.getElementById("selectedClipLabel");
 const deleteClipBtn = document.getElementById("deleteClipBtn");
 const resetTransformBtn = document.getElementById("resetTransformBtn");
+const clipStartInput = document.getElementById("clipStartInput");
+const clipEndInput = document.getElementById("clipEndInput");
+const clipDurationInput = document.getElementById("clipDurationInput");
 
 const xInput = document.getElementById("xInput");
 const yInput = document.getElementById("yInput");
@@ -180,6 +183,10 @@ function pxToTime(px) {
 
 function getAssetById(id) {
   return state.assets.find((asset) => asset.id === id) ?? null;
+}
+
+function getAssetByName(name) {
+  return state.assets.find((asset) => asset.name === name) ?? null;
 }
 
 function getClipById(id) {
@@ -448,11 +455,14 @@ function updateTransformInspector() {
   const clip = getSelectedClip();
   const enabled = Boolean(clip && clip.transform);
 
-  [xInput, yInput, scaleInput, rotationInput, opacityInput, resetTransformBtn, deleteClipBtn].forEach((el) => {
+  [clipStartInput, clipEndInput, clipDurationInput, xInput, yInput, scaleInput, rotationInput, opacityInput, resetTransformBtn, deleteClipBtn].forEach((el) => {
     el.disabled = !enabled;
   });
 
   if (!enabled) {
+    clipStartInput.value = "";
+    clipEndInput.value = "";
+    clipDurationInput.value = "";
     xValue.textContent = "-";
     yValue.textContent = "-";
     scaleValue.textContent = "-";
@@ -461,6 +471,9 @@ function updateTransformInspector() {
     return;
   }
 
+  clipStartInput.value = clip.start.toFixed(2);
+  clipEndInput.value = clip.end.toFixed(2);
+  clipDurationInput.value = (clip.end - clip.start).toFixed(2);
   xInput.value = String(Math.round(clip.transform.x));
   yInput.value = String(Math.round(clip.transform.y));
   scaleInput.value = String(clip.transform.scale);
@@ -472,6 +485,39 @@ function updateTransformInspector() {
   scaleValue.textContent = clip.transform.scale.toFixed(2);
   rotationValue.textContent = `${Math.round(clip.transform.rotation)}deg`;
   opacityValue.textContent = clip.transform.opacity.toFixed(2);
+}
+
+function applySelectedClipTimingFromInputs(mode) {
+  const clip = getSelectedClip();
+  if (!clip) return;
+
+  const { previousClip, nextClip } = findClipNeighbors(clip.id);
+  const minStart = previousClip ? previousClip.end : 0;
+  const maxEnd = nextClip ? nextClip.start : Number.POSITIVE_INFINITY;
+
+  if (mode === "start") {
+    const nextStart = roundTime(clamp(safeNumber(clipStartInput.value, clip.start), minStart, clip.end - minClipDuration));
+    clip.start = nextStart;
+  }
+
+  if (mode === "end") {
+    const nextEnd = roundTime(clamp(safeNumber(clipEndInput.value, clip.end), clip.start + minClipDuration, maxEnd));
+    clip.end = nextEnd;
+  }
+
+  if (mode === "duration") {
+    const nextDuration = clamp(safeNumber(clipDurationInput.value, clip.end - clip.start), minClipDuration, 36000);
+    clip.end = roundTime(clamp(clip.start + nextDuration, clip.start + minClipDuration, maxEnd));
+  }
+
+  if (state.timelineEnd < clip.end) {
+    state.timelineEnd = clip.end;
+    syncTopInputs();
+  }
+
+  renderTimeline();
+  updateTransformInspector();
+  renderStage();
 }
 
 function syncTopInputs() {
@@ -751,20 +797,40 @@ function renderAssets() {
   assetList.appendChild(fragment);
 }
 
+function revokeAssetUrl(asset) {
+  if (asset?.url) {
+    URL.revokeObjectURL(asset.url);
+  }
+}
+
 async function imageFromFile(file) {
   const url = URL.createObjectURL(file);
   const image = new Image();
-  image.src = url;
-  await image.decode();
+  try {
+    image.src = url;
+    await image.decode();
 
-  return {
-    id: createId(),
-    name: file.name,
-    url,
-    image,
-    width: image.naturalWidth,
-    height: image.naturalHeight,
-  };
+    return {
+      id: createId(),
+      name: file.name,
+      url,
+      image,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+    };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+function replaceAssetContent(targetAsset, nextAsset) {
+  revokeAssetUrl(targetAsset);
+  targetAsset.url = nextAsset.url;
+  targetAsset.image = nextAsset.image;
+  targetAsset.width = nextAsset.width;
+  targetAsset.height = nextAsset.height;
+  return targetAsset;
 }
 
 async function addFiles(fileList, { createAtTime = null } = {}) {
@@ -778,10 +844,19 @@ async function addFiles(fileList, { createAtTime = null } = {}) {
 
   try {
     const createdAssets = [];
+    let replacedCount = 0;
     for (const file of files) {
-      const asset = await imageFromFile(file);
-      state.assets.push(asset);
-      createdAssets.push(asset);
+      const nextAsset = await imageFromFile(file);
+      const existingAsset = getAssetByName(nextAsset.name);
+
+      if (existingAsset) {
+        createdAssets.push(replaceAssetContent(existingAsset, nextAsset));
+        replacedCount += 1;
+        continue;
+      }
+
+      state.assets.push(nextAsset);
+      createdAssets.push(nextAsset);
     }
 
     recalculateStageSize();
@@ -806,9 +881,16 @@ async function addFiles(fileList, { createAtTime = null } = {}) {
       renderTimeline();
       setCurrentTime(firstClip.start);
       updateTransformInspector();
-      setStatus(`Nahráno a vloženo ${createdAssets.length} klipů přímo na timeline.`);
+      setStatus(`Nahráno a vloženo ${createdAssets.length} klipů přímo na timeline.${replacedCount ? ` Aktualizováno assetů: ${replacedCount}.` : ""}`);
     } else {
-      setStatus(`Nahráno: ${files.length} obrázků.`);
+      setStatus(
+        replacedCount
+          ? `Nahráno: ${files.length} obrázků. Aktualizováno assetů: ${replacedCount}.`
+          : `Nahráno: ${files.length} obrázků.`
+      );
+      renderTimeline();
+      renderStage();
+      updateTransformInspector();
     }
   } catch (error) {
     console.error(error);
@@ -1277,8 +1359,8 @@ async function exportWebP() {
       concatFile,
       "-vsync",
       "vfr",
-      "-vcodec",
-      "libwebp",
+      "-c:v",
+      "libwebp_anim",
       "-lossless",
       "0",
       "-q:v",
@@ -1393,6 +1475,18 @@ function wireEvents() {
     syncTopInputs();
     updateTransformInspector();
     renderStage();
+  });
+
+  clipStartInput.addEventListener("change", () => {
+    applySelectedClipTimingFromInputs("start");
+  });
+
+  clipEndInput.addEventListener("change", () => {
+    applySelectedClipTimingFromInputs("end");
+  });
+
+  clipDurationInput.addEventListener("change", () => {
+    applySelectedClipTimingFromInputs("duration");
   });
 
   [xInput, yInput, scaleInput, rotationInput, opacityInput].forEach((input) => {

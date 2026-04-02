@@ -62,6 +62,84 @@
       </header>
 
       <main class="workspace">
+        <aside class="inspector-column">
+          <section class="panel inspector-panel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">INSPECTOR</p>
+                <h2>Vybraný klip</h2>
+              </div>
+              <button id="deleteClipBtn" class="ghost-btn">Smazat klip</button>
+            </div>
+
+            <div class="inspector-meta">
+              <div class="info-tile">
+                <span class="info-label">Aktuální čas</span>
+                <strong id="activeTimeLabel">0.00s</strong>
+              </div>
+              <div class="info-tile">
+                <span class="info-label">Klip</span>
+                <strong id="selectedClipLabel" class="selected-clip-label">Klip: žádný</strong>
+              </div>
+            </div>
+
+            <div class="clip-timing-grid">
+              <label class="field timing-field">
+                <span>Start</span>
+                <input id="clipStartInput" type="number" min="0" step="0.1" />
+              </label>
+              <label class="field timing-field">
+                <span>End</span>
+                <input id="clipEndInput" type="number" min="0.2" step="0.1" />
+              </label>
+              <label class="field timing-field">
+                <span>Duration</span>
+                <input id="clipDurationInput" type="number" min="0.2" step="0.1" />
+              </label>
+            </div>
+
+            <div id="transformControls" class="transform-grid">
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>X</span>
+                  <span id="xValue">0</span>
+                </span>
+                <input id="xInput" type="range" min="-960" max="1920" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Y</span>
+                  <span id="yValue">0</span>
+                </span>
+                <input id="yInput" type="range" min="-540" max="1080" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Scale</span>
+                  <span id="scaleValue">1</span>
+                </span>
+                <input id="scaleInput" type="range" min="0.05" max="3" step="0.01" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Rotace</span>
+                  <span id="rotationValue">0deg</span>
+                </span>
+                <input id="rotationInput" type="range" min="-180" max="180" step="1" />
+              </label>
+              <label class="slider-field">
+                <span class="slider-head">
+                  <span>Opacity</span>
+                  <span id="opacityValue">1</span>
+                </span>
+                <input id="opacityInput" type="range" min="0" max="1" step="0.01" />
+              </label>
+            </div>
+
+            <button id="resetTransformBtn" class="ghost-btn wide-btn">Reset transform</button>
+          </section>
+        </aside>
+
         <section class="main-column">
           <section class="panel timeline-panel">
             <div class="timeline-head">
@@ -135,67 +213,6 @@
             </div>
 
             <div id="assetList" class="asset-list"></div>
-          </section>
-
-          <section class="panel inspector-panel">
-            <div class="panel-head">
-              <div>
-                <p class="panel-kicker">INSPECTOR</p>
-                <h2>Vybraný klip</h2>
-              </div>
-              <button id="deleteClipBtn" class="ghost-btn">Smazat klip</button>
-            </div>
-
-            <div class="inspector-meta">
-              <div class="info-tile">
-                <span class="info-label">Aktuální čas</span>
-                <strong id="activeTimeLabel">0.00s</strong>
-              </div>
-              <div class="info-tile">
-                <span class="info-label">Klip</span>
-                <strong id="selectedClipLabel" class="selected-clip-label">Klip: žádný</strong>
-              </div>
-            </div>
-
-            <div id="transformControls" class="transform-grid">
-              <label class="slider-field">
-                <span class="slider-head">
-                  <span>X</span>
-                  <span id="xValue">0</span>
-                </span>
-                <input id="xInput" type="range" min="-960" max="1920" step="1" />
-              </label>
-              <label class="slider-field">
-                <span class="slider-head">
-                  <span>Y</span>
-                  <span id="yValue">0</span>
-                </span>
-                <input id="yInput" type="range" min="-540" max="1080" step="1" />
-              </label>
-              <label class="slider-field">
-                <span class="slider-head">
-                  <span>Scale</span>
-                  <span id="scaleValue">1</span>
-                </span>
-                <input id="scaleInput" type="range" min="0.05" max="3" step="0.01" />
-              </label>
-              <label class="slider-field">
-                <span class="slider-head">
-                  <span>Rotace</span>
-                  <span id="rotationValue">0deg</span>
-                </span>
-                <input id="rotationInput" type="range" min="-180" max="180" step="1" />
-              </label>
-              <label class="slider-field">
-                <span class="slider-head">
-                  <span>Opacity</span>
-                  <span id="opacityValue">1</span>
-                </span>
-                <input id="opacityInput" type="range" min="0" max="1" step="0.01" />
-              </label>
-            </div>
-
-            <button id="resetTransformBtn" class="ghost-btn wide-btn">Reset transform</button>
           </section>
         </aside>
       </main>
