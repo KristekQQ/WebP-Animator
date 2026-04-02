@@ -102,6 +102,7 @@ const state = {
     originStart: 0,
     originEnd: 0,
     originValue: 0,
+    trailingClips: [],
   },
 };
 
@@ -252,6 +253,38 @@ function getAvailableStartRanges(duration, excludeClipId = null) {
 
   ranges.push({ minStart: cursor, maxStart: Number.POSITIVE_INFINITY });
   return ranges;
+}
+
+function getTrailingClipsSnapshot(boundaryTime, excludeClipId = null) {
+  return getSortedClips(excludeClipId)
+    .filter((clip) => clip.start >= boundaryTime)
+    .map((clip) => ({
+      id: clip.id,
+      start: clip.start,
+      end: clip.end,
+    }));
+}
+
+function applyTrailingClipShiftFromSnapshot(snapshot, deltaTime) {
+  if (deltaTime <= 0) return;
+
+  snapshot.forEach((item) => {
+    const clip = getClipById(item.id);
+    if (!clip) return;
+    clip.start = roundTime(item.start + deltaTime);
+    clip.end = roundTime(item.end + deltaTime);
+  });
+}
+
+function shiftTrailingClips(boundaryTime, deltaTime, excludeClipId = null) {
+  if (deltaTime <= 0) return;
+
+  getSortedClips(excludeClipId)
+    .filter((clip) => clip.start >= boundaryTime)
+    .forEach((clip) => {
+      clip.start = roundTime(clip.start + deltaTime);
+      clip.end = roundTime(clip.end + deltaTime);
+    });
 }
 
 function resolveNonOverlappingStart(startTime, duration, direction = 1, excludeClipId = null) {
@@ -493,7 +526,9 @@ function applySelectedClipTimingFromInputs(mode) {
 
   const { previousClip, nextClip } = findClipNeighbors(clip.id);
   const minStart = previousClip ? previousClip.end : 0;
-  const maxEnd = nextClip ? nextClip.start : Number.POSITIVE_INFINITY;
+  const originalEnd = clip.end;
+  const canPushRight = mode === "end" || mode === "duration";
+  const maxEnd = canPushRight ? Number.POSITIVE_INFINITY : nextClip ? nextClip.start : Number.POSITIVE_INFINITY;
 
   if (mode === "start") {
     const nextStart = roundTime(clamp(safeNumber(clipStartInput.value, clip.start), minStart, clip.end - minClipDuration));
@@ -510,8 +545,11 @@ function applySelectedClipTimingFromInputs(mode) {
     clip.end = roundTime(clamp(clip.start + nextDuration, clip.start + minClipDuration, maxEnd));
   }
 
-  if (state.timelineEnd < clip.end) {
-    state.timelineEnd = clip.end;
+  shiftTrailingClips(originalEnd, clip.end - originalEnd, clip.id);
+
+  const maxClipEnd = state.clips.reduce((max, item) => Math.max(max, item.end), 0);
+  if (state.timelineEnd < maxClipEnd) {
+    state.timelineEnd = maxClipEnd;
     syncTopInputs();
   }
 
@@ -1004,6 +1042,7 @@ function beginTimelineDrag(mode, event, payload) {
   state.timelineDrag.originStart = payload.originStart ?? 0;
   state.timelineDrag.originEnd = payload.originEnd ?? 0;
   state.timelineDrag.originValue = payload.originValue ?? 0;
+  state.timelineDrag.trailingClips = payload.trailingClips ?? [];
 
   document.body.style.userSelect = "none";
   window.addEventListener("pointermove", onTimelinePointerMove);
@@ -1029,6 +1068,7 @@ function onClipPointerDown(event) {
     clipId,
     originStart: clip.start,
     originEnd: clip.end,
+    trailingClips: mode === "resize-right" ? getTrailingClipsSnapshot(clip.end, clip.id) : [],
   });
 
   event.preventDefault();
@@ -1082,9 +1122,14 @@ function onTimelinePointerMove(event) {
   }
 
   if (drag.mode === "resize-right") {
-    const { nextClip } = findClipNeighbors(clip.id);
-    const maxEnd = nextClip ? nextClip.start : Number.POSITIVE_INFINITY;
-    clip.end = roundTime(clamp(drag.originEnd + deltaTime, clip.start + minClipDuration, maxEnd));
+    clip.end = roundTime(Math.max(clip.start + minClipDuration, drag.originEnd + deltaTime));
+    applyTrailingClipShiftFromSnapshot(drag.trailingClips, clip.end - drag.originEnd);
+  }
+
+  const maxClipEnd = state.clips.reduce((max, item) => Math.max(max, item.end), 0);
+  if (state.timelineEnd < maxClipEnd) {
+    state.timelineEnd = maxClipEnd;
+    syncTopInputs();
   }
 
   renderTimeline();
@@ -1099,6 +1144,7 @@ function onTimelinePointerUp(event) {
   state.timelineDrag.pointerId = null;
   state.timelineDrag.mode = null;
   state.timelineDrag.clipId = null;
+  state.timelineDrag.trailingClips = [];
 
   document.body.style.userSelect = "";
   window.removeEventListener("pointermove", onTimelinePointerMove);
