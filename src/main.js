@@ -276,6 +276,11 @@ function applyTrailingClipShiftFromSnapshot(snapshot, deltaTime) {
   });
 }
 
+function getTrailingShiftDelta(nextBoundary, nextEnd) {
+  if (!Number.isFinite(nextBoundary)) return 0;
+  return Math.max(0, roundTime(nextEnd - nextBoundary));
+}
+
 function shiftTrailingClips(boundaryTime, deltaTime, excludeClipId = null) {
   if (deltaTime <= 0) return;
 
@@ -545,7 +550,8 @@ function applySelectedClipTimingFromInputs(mode) {
     clip.end = roundTime(clamp(clip.start + nextDuration, clip.start + minClipDuration, maxEnd));
   }
 
-  shiftTrailingClips(originalEnd, clip.end - originalEnd, clip.id);
+  const trailingBoundary = nextClip ? nextClip.start : Number.POSITIVE_INFINITY;
+  shiftTrailingClips(originalEnd, getTrailingShiftDelta(trailingBoundary, clip.end), clip.id);
 
   const maxClipEnd = state.clips.reduce((max, item) => Math.max(max, item.end), 0);
   if (state.timelineEnd < maxClipEnd) {
@@ -1123,7 +1129,8 @@ function onTimelinePointerMove(event) {
 
   if (drag.mode === "resize-right") {
     clip.end = roundTime(Math.max(clip.start + minClipDuration, drag.originEnd + deltaTime));
-    applyTrailingClipShiftFromSnapshot(drag.trailingClips, clip.end - drag.originEnd);
+    const trailingBoundary = drag.trailingClips[0]?.start ?? Number.POSITIVE_INFINITY;
+    applyTrailingClipShiftFromSnapshot(drag.trailingClips, getTrailingShiftDelta(trailingBoundary, clip.end));
   }
 
   const maxClipEnd = state.clips.reduce((max, item) => Math.max(max, item.end), 0);
