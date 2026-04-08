@@ -1395,10 +1395,6 @@ async function exportWebP() {
     }
 
     const concatFile = "timeline.ffconcat";
-    const lastFileName = generatedFiles[generatedFiles.length - 1];
-    if (lastFileName) {
-      concatLines.push(`file '${lastFileName}'`);
-    }
     await encoder.writeFile(concatFile, new TextEncoder().encode(concatLines.join("\n")));
     generatedFiles.push(concatFile);
 
